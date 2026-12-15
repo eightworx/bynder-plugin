@@ -1,6 +1,6 @@
-# Bynder Assets – Word add-in
+# Bynder Assets – Word and PowerPoint add-in
 
-Task pane add-in (React + TypeScript + Office.js) that lists images from a Bynder collection and inserts the one you click into the active Word document.
+Task pane add-in (React + TypeScript + Office.js) that lists images from a Bynder collection and inserts the one you click into the active Word document or PowerPoint slide.
 
 ## 1. Install in Bynder (get token and collection ID)
 
@@ -15,17 +15,18 @@ The add-in talks to the Bynder REST API (`/api/v4/media/`) with a **Permanent To
 ## 2. Install in Office (Word)
 
 ### Prerequisites
-Node.js 18+, Word (desktop for Windows/Mac, or Word on the web), and a Microsoft 365 account.
+Node.js 18+, Word or PowerPoint (desktop or web), and a Microsoft 365 account.
 
 ### Run locally (development)
 ```bash
 npm install
 npm start          # builds, starts https://localhost:3000 and sideloads into Word desktop
+npm run start:ppt  # same, but sideloads into PowerPoint desktop
 ```
 The first run asks to install a trusted localhost certificate – accept it. Stop with `npm run stop`.
 
 ### Sideload manually
-- **Word on the web:** Insert → Add-ins → Upload My Add-in → choose `manifest.xml`.
+- **Word/PowerPoint on the web:** Insert → Add-ins → Upload My Add-in → choose `manifest.xml`.
 - **Word on Mac:** copy `manifest.xml` to `~/Library/Containers/com.microsoft.Word/Data/Documents/wef/` and restart Word. Then Insert → My Add-ins → Developer Add-ins.
 - **Word on Windows:** share a folder containing `manifest.xml`, add it under File → Options → Trust Center → Trusted Add-in Catalogs, then Insert → My Add-ins → Shared Folder.
 
@@ -34,10 +35,10 @@ The first run asks to install a trusted localhost certificate – accept it. Sto
 2. Microsoft 365 admin center → **Settings → Integrated apps → Upload custom apps** → upload `manifest.xml`, and assign users.
 
 ## Use
-1. Open the task pane (Home → **Bynder Assets**).
+1. Open the task pane (Home → **Bynder Assets**) in Word or PowerPoint.
 2. Enter your Bynder domain and Permanent Token (stored in the task pane's local storage), then Save.
 3. Enter the collection ID and click **Hent**.
-4. Place the cursor in the document and click an image to insert it. If the document is locked or read-only, an error message is shown.
+4. Place the cursor in the document (or select a slide) and click an image to insert it. If the document is locked or read-only, an error message is shown.
 
 ## Project layout
 - `src/services/bynder.ts` – Bynder API client
