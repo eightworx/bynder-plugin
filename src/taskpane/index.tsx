@@ -2,6 +2,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./components/App";
 import { AppConfig, loadAppConfig } from "../services/config";
+import { initLanguage } from "../services/i18n";
 import { FluentProvider, webLightTheme } from "@fluentui/react-components";
 
 /* global document, Office, module, require, HTMLElement */
@@ -25,6 +26,7 @@ function render(Component: typeof App) {
 /* Render application after Office initializes */
 Office.onReady(async () => {
   appConfig = await loadAppConfig();
+  document.documentElement.lang = initLanguage(appConfig.language, Office.context.displayLanguage);
   render(App);
 });
 

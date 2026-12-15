@@ -2,5 +2,6 @@
   "authMode": "token",
   "bynderDomain": "",
   "oauthClientId": "",
-  "proxyUrl": ""
+  "proxyUrl": "",
+  "language": "auto"
 }

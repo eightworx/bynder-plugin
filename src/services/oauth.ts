@@ -2,6 +2,7 @@
 /* Bynder OAuth 2.0 authorization-code flow with PKCE, run in an Office dialog. */
 
 import { AppConfig, cleanDomain } from "./config";
+import { t } from "./i18n";
 
 const KEY = "bynder-oauth";
 const SCOPE = "offline asset:read collection:read";
@@ -57,7 +58,7 @@ async function tokenRequest(cfg: AppConfig, params: Record<string, string>): Pro
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: cfg.oauthClientId, ...params }),
   });
-  if (!res.ok) throw new Error(`Bynder-innlogging feilet (${res.status}).`);
+  if (!res.ok) throw new Error(t("oauthFailed", { status: res.status }));
   return res.json();
 }
 
@@ -65,7 +66,7 @@ function openDialog(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
     Office.context.ui.displayDialogAsync(url, { height: 60, width: 30 }, (result) => {
       if (result.status !== Office.AsyncResultStatus.Succeeded) {
-        reject(new Error(`Kunne ikke åpne innloggingsvinduet: ${result.error.message}`));
+        reject(new Error(t("dialogFailed", { message: result.error.message })));
         return;
       }
       const dialog = result.value;
@@ -74,7 +75,7 @@ function openDialog(url: string): Promise<string> {
         resolve(arg.message);
       });
       dialog.addEventHandler(Office.EventType.DialogEventReceived, () =>
-        reject(new Error("Innloggingen ble avbrutt."))
+        reject(new Error(t("signInCancelled")))
       );
     });
   });
@@ -90,9 +91,7 @@ export function signOut(): void {
 
 export async function signIn(cfg: AppConfig): Promise<void> {
   if (!cfg.bynderDomain || !cfg.oauthClientId) {
-    throw new Error(
-      "OAuth er ikke konfigurert (bynderDomain og oauthClientId mangler i config.json)."
-    );
+    throw new Error(t("oauthNotConfigured"));
   }
   const verifier = randomString(48);
   const state = randomString(16);
@@ -116,10 +115,10 @@ export async function signIn(cfg: AppConfig): Promise<void> {
   const message = await openDialog(start.toString());
 
   const query = new URLSearchParams(JSON.parse(message).search);
-  if (query.get("error")) throw new Error(`Bynder avviste innloggingen: ${query.get("error")}`);
-  if (query.get("state") !== state) throw new Error("Ugyldig innloggingssvar (state).");
+  if (query.get("error")) throw new Error(t("signInRejected", { error: query.get("error") ?? "" }));
+  if (query.get("state") !== state) throw new Error(t("signInInvalidState"));
   const code = query.get("code");
-  if (!code) throw new Error("Innloggingen ga ingen kode.");
+  if (!code) throw new Error(t("signInNoCode"));
 
   store(
     await tokenRequest(cfg, {
@@ -133,20 +132,20 @@ export async function signIn(cfg: AppConfig): Promise<void> {
 
 /** Returns a valid access token, refreshing it if it is about to expire. Throws if the user must sign in again. */
 export async function getAccessToken(cfg: AppConfig): Promise<string> {
-  const t = load();
-  if (!t) throw new Error("Du må logge inn på Bynder.");
-  if (t.expires_at - 60_000 > Date.now()) return t.access_token;
-  if (!t.refresh_token) {
+  const saved = load();
+  if (!saved) throw new Error(t("mustSignIn"));
+  if (saved.expires_at - 60_000 > Date.now()) return saved.access_token;
+  if (!saved.refresh_token) {
     signOut();
-    throw new Error("Innloggingen er utløpt. Logg inn på nytt.");
+    throw new Error(t("sessionExpired"));
   }
   try {
     return store(
-      await tokenRequest(cfg, { grant_type: "refresh_token", refresh_token: t.refresh_token }),
-      t
+      await tokenRequest(cfg, { grant_type: "refresh_token", refresh_token: saved.refresh_token }),
+      saved
     ).access_token;
   } catch {
     signOut();
-    throw new Error("Innloggingen er utløpt. Logg inn på nytt.");
+    throw new Error(t("sessionExpired"));
   }
 }

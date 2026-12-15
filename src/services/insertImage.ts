@@ -1,10 +1,12 @@
 /* global Office, fetch, FileReader, Blob, Response */
 /* Bridge: external image URL -> Blob -> Base64 -> Office document. */
 
+import { t } from "./i18n";
+
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Kunne ikke lese bildedata."));
+    reader.onerror = () => reject(new Error(t("readFailed")));
     reader.onload = () => {
       // result is a data URL: "data:image/png;base64,XXXX" – Office wants only the XXXX part
       const result = reader.result as string;
@@ -19,9 +21,10 @@ export async function imageUrlToBase64(url: string): Promise<string> {
   try {
     res = await fetch(url);
   } catch {
-    throw new Error("Kunne ikke hente bildet (nettverk eller CORS-blokkering).");
+    throw new Error(t("fetchFailed"));
   }
-  if (!res.ok) throw new Error(`Bildenedlasting feilet: ${res.status} ${res.statusText}`);
+  if (!res.ok)
+    throw new Error(t("downloadFailed", { status: res.status, statusText: res.statusText }));
   return blobToBase64(await res.blob());
 }
 
@@ -30,11 +33,11 @@ function friendlyOfficeError(err: Office.Error): string {
     case 5001: // Document is read-only / protected
     case 5002:
     case 5003:
-      return "Dokumentet er låst eller skrivebeskyttet. Opphev beskyttelsen og prøv igjen.";
+      return t("docLocked");
     case 5004:
-      return "Bildet kan ikke settes inn på dette stedet. Plasser markøren i selve dokumentteksten.";
+      return t("badLocation");
     default:
-      return `Office-feil ${err.code}: ${err.message}`;
+      return t("officeError", { code: err.code, message: err.message });
   }
 }
 

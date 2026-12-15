@@ -24,6 +24,7 @@ import {
 import { AppConfig, cleanDomain } from "../../services/config";
 import { getAccessToken, isSignedIn, signIn, signOut } from "../../services/oauth";
 import { insertImageFromUrl } from "../../services/insertImage";
+import { t } from "../../services/i18n";
 
 const PAGE_SIZE = 24;
 
@@ -83,7 +84,7 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
       setAssets((prev) => (nextPage === 1 ? result.assets : [...prev, ...result.assets]));
       setPage(nextPage);
       setHasMore(result.hasMore);
-      if (nextPage === 1 && result.assets.length === 0) setInfo("Ingen bilder funnet i denne samlingen.");
+      if (nextPage === 1 && result.assets.length === 0) setInfo(t("noImages"));
     } catch (e) {
       setError((e as Error).message);
       if (mode === "oauth") setSignedIn(isSignedIn());
@@ -98,7 +99,7 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
     setInsertingId(asset.id);
     try {
       await insertImageFromUrl(asset.imageUrl);
-      setInfo(`Satt inn «${asset.name}».`);
+      setInfo(t("inserted", { name: asset.name }));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -111,7 +112,7 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
       <div className={styles.root}>
         <Title3>{title}</Title3>
         <MessageBar intent="error">
-          <MessageBarBody>Konfigurasjonsfeil: proxyUrl mangler i config.json.</MessageBarBody>
+          <MessageBarBody>{t("proxyMissing")}</MessageBarBody>
         </MessageBar>
       </div>
     );
@@ -138,7 +139,7 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
             }
           }}
         >
-          Logg inn med Bynder
+          {t("signIn")}
         </Button>
       </div>
     );
@@ -148,10 +149,10 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
     return (
       <div className={styles.root}>
         <Title3>{title}</Title3>
-        <Field label="Bynder-domene (f.eks. firma.bynder.com)">
+        <Field label={t("domainLabel")}>
           <Input value={domain} onChange={(_, d) => setDomain(d.value)} />
         </Field>
-        <Field label="Permanent Token">
+        <Field label={t("tokenLabel")}>
           <Input type="password" value={token} onChange={(_, d) => setToken(d.value)} />
         </Field>
         <Button
@@ -163,7 +164,7 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
             setCreds(c);
           }}
         >
-          Lagre
+          {t("save")}
         </Button>
       </div>
     );
@@ -173,11 +174,11 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
     <div className={styles.root}>
       <Title3>{title}</Title3>
       <div className={styles.row}>
-        <Field label="Collection-ID" style={{ flex: 1 }}>
+        <Field label={t("collectionLabel")} style={{ flex: 1 }}>
           <Input value={collectionId} onChange={(_, d) => setCollectionId(d.value)} />
         </Field>
         <Button appearance="primary" disabled={!collectionId.trim() || loading} onClick={() => load(1)}>
-          Hent
+          {t("fetch")}
         </Button>
       </div>
       {error && (
@@ -190,7 +191,7 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
           <MessageBarBody>{info}</MessageBarBody>
         </MessageBar>
       )}
-      {loading && <Spinner label="Henter bilder…" />}
+      {loading && <Spinner label={t("loading")} />}
       <div className={styles.grid}>
         {assets.map((a) => (
           <button
@@ -205,7 +206,7 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
         ))}
       </div>
       {hasMore && !loading && (
-        <Button onClick={() => load(page + 1)}>Last flere</Button>
+        <Button onClick={() => load(page + 1)}>{t("loadMore")}</Button>
       )}
       {mode !== "proxy" && (
         <Button
@@ -222,7 +223,7 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
             setHasMore(false);
           }}
         >
-          {mode === "oauth" ? "Logg ut" : "Bytt token / domene"}
+          {mode === "oauth" ? t("signOut") : t("changeToken")}
         </Button>
       )}
     </div>

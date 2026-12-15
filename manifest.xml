@@ -5,7 +5,9 @@
   <ProviderName>TV 2</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Bynder Assets"/>
-  <Description DefaultValue="Insert images from a Bynder collection into Word and PowerPoint."/>
+  <Description DefaultValue="Insert images from a Bynder collection into Word and PowerPoint.">
+    <Override Locale="nb-NO" Value="Sett inn bilder fra en Bynder-samling i Word og PowerPoint."/>
+  </Description>
   <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
   <SupportUrl DefaultValue="https://mitt.tv2.no/"/>
@@ -111,13 +113,28 @@
         <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/taskpane.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="Get started with your sample add-in!" />
-        <bt:String id="CommandsGroup.Label" DefaultValue="Commands Group" />
-        <bt:String id="TaskpaneButton.Label" DefaultValue="Show Task Pane" />
+        <bt:String id="GetStarted.Title" DefaultValue="Bynder Assets is ready">
+          <bt:Override Locale="nb-NO" Value="Bynder Assets er klar"/>
+          <bt:Override Locale="nn-NO" Value="Bynder Assets er klar"/>
+        </bt:String>
+        <bt:String id="CommandsGroup.Label" DefaultValue="Bynder">
+          <bt:Override Locale="nb-NO" Value="Bynder"/>
+          <bt:Override Locale="nn-NO" Value="Bynder"/>
+        </bt:String>
+        <bt:String id="TaskpaneButton.Label" DefaultValue="Bynder Assets">
+          <bt:Override Locale="nb-NO" Value="Bynder Assets"/>
+          <bt:Override Locale="nn-NO" Value="Bynder Assets"/>
+        </bt:String>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Your sample add-in loaded successfully. Go to the HOME tab and click the 'Show Task Pane' button to get started." />
-        <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Click to Show a Task Pane" />
+        <bt:String id="GetStarted.Description" DefaultValue="Go to the Home tab and click Bynder Assets to insert images from Bynder.">
+          <bt:Override Locale="nb-NO" Value="Gå til Hjem-fanen og klikk Bynder Assets for å sette inn bilder fra Bynder."/>
+          <bt:Override Locale="nn-NO" Value="Gå til Hjem-fanen og klikk Bynder Assets for å sette inn bilder fra Bynder."/>
+        </bt:String>
+        <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Insert images from a Bynder collection">
+          <bt:Override Locale="nb-NO" Value="Sett inn bilder fra en Bynder-samling"/>
+          <bt:Override Locale="nn-NO" Value="Sett inn bilder fra en Bynder-samling"/>
+        </bt:String>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

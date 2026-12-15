@@ -12,6 +12,8 @@ export interface AppConfig {
   oauthClientId: string;
   /** Base URL of the organisation backend that forwards /api/v4/* to Bynder (proxy mode). */
   proxyUrl: string;
+  /** UI language: "auto" (Office display language, then OS/browser language) or a code such as "en" or "nb". */
+  language: string;
 }
 
 const DEFAULTS: AppConfig = {
@@ -19,6 +21,7 @@ const DEFAULTS: AppConfig = {
   bynderDomain: "",
   oauthClientId: "",
   proxyUrl: "",
+  language: "auto",
 };
 
 export async function loadAppConfig(): Promise<AppConfig> {

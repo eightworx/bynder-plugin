@@ -2,6 +2,7 @@
 /* Bynder REST API client. */
 
 import { cleanDomain } from "./config";
+import { t } from "./i18n";
 
 /** How to reach Bynder: base URL plus an optional Authorization header (none when an organisation backend handles credentials). */
 export interface BynderConnection {
@@ -82,10 +83,10 @@ export async function fetchCollectionAssets(
     headers: auth ? { Authorization: auth } : {},
   });
   if (res.status === 401 || res.status === 403) {
-    throw new Error("Bynder avviste innloggingen (401/403). Sjekk tilgang og logg inn på nytt.");
+    throw new Error(t("authRejected"));
   }
   if (!res.ok) {
-    throw new Error(`Bynder svarte med ${res.status} ${res.statusText}`);
+    throw new Error(t("httpError", { status: res.status, statusText: res.statusText }));
   }
   const items: any[] = await res.json();
   const assets = items

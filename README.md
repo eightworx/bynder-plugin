@@ -37,7 +37,7 @@ The first run asks to trust a localhost certificate.
 
 ## 3. Install in Bynder (choose an authentication mode)
 
-Nothing is installed inside Bynder itself. Set `authMode` in `config.json` (hosted next to the add-in; edit it on the host, no rebuild). Change `bynderDomain`, `oauthClientId` and `proxyUrl` as needed.
+Nothing is installed inside Bynder itself. Set `authMode` in `config.json` (hosted next to the add-in; edit it on the host, no rebuild). Change `bynderDomain`, `oauthClientId`, `proxyUrl` and `language` as needed.
 
 | `authMode` | Who signs in | Use when |
 |---|---|---|
@@ -70,14 +70,62 @@ Provide a backend (e.g. an Azure Function) that forwards `GET <proxyUrl>/api/v4/
 - **CORS:** the Bynder API and image CDN must allow the add-in origin (`https://localhost:3000` for dev, your `ADDIN_URL` host in production). Otherwise use `proxy`.
 - **Image size:** enable Dynamic Asset Transformation in Bynder to get true 1920×1080 downscaling. Without it, the portal's `webimage` derivative is used. Originals are never downloaded.
 
+## Language
+
+The add-in shows its interface in the user's language. Supported languages:
+
+| Code | Language | Also used for |
+|---|---|---|
+| `en` | English | Fallback for every unsupported language |
+| `nb` | Norwegian (Bokmål) | `nn` (Nynorsk) and `no` |
+
+### How the language is chosen
+The task pane picks the first match, in this order:
+
+1. `language` in `config.json`, when it is set to a code such as `"en"` or `"nb"`.
+2. The Office display language (`Office.context.displayLanguage`, e.g. `nb-NO`). This applies when `language` is `"auto"`, the default.
+3. The OS/browser language (`navigator.language`).
+4. English.
+
+Only the language part of a code counts, so `nb-NO` and `nb` are the same. An unsupported value in `config.json` (e.g. `"sv"`) is skipped and detection continues from step 2.
+
+Examples:
+
+| `config.json` `language` | Office language | Result |
+|---|---|---|
+| `"auto"` | Norwegian (Bokmål or Nynorsk) | Norwegian |
+| `"auto"` | Swedish | English (unless the OS language is Norwegian) |
+| `"en"` | Norwegian | English |
+| `"nb"` | English | Norwegian |
+
+### What is translated
+- **Task pane:** labels, buttons, status and error messages (`src/services/i18n.ts`).
+- **Ribbon and add-in listing:** button label, tooltip, group name and description (`manifest.xml`, `bt:Override` for `nb-NO` and `nn-NO`). Office picks these from its own display language; `config.json` does not affect them.
+- **Not translated:** the two short pages shown during OAuth sign-in (`src/auth/`), which are in English.
+
+### Force one language for everyone
+Edit `config.json` on the host. No rebuild needed:
+```json
+{ "language": "nb" }
+```
+Use `"auto"` to go back to automatic detection. Users get the change the next time they open the task pane.
+
+### Add a language
+1. In `src/services/i18n.ts`, copy the `nb` table, rename it (e.g. `sv`) and translate every value. TypeScript reports any missing key.
+2. Register it in `languages`: `const languages = { en, nb, sv };`.
+3. Keep `{placeholders}` such as `{name}` and `{status}` unchanged; they are filled in at runtime.
+4. Optional: add `<bt:Override Locale="sv-SE" Value="…"/>` entries in `manifest.xml` for the ribbon strings and description.
+5. Rebuild and redeploy (`npm run build`).
+
 ## Use
 1. Open the task pane (Home → **Bynder Assets**) in Word or PowerPoint.
 2. Sign in as configured above.
-3. Enter the collection ID and click **Hent**.
+3. Enter the collection ID and click **Load** (**Hent** in Norwegian). Use **Load more** for large collections.
 4. Place the cursor in the Word document, or select a slide in PowerPoint, and click an image. If the document is locked or read-only, an error message is shown.
 
 ## Project layout
-- `config.json` – deployment settings (auth mode, domain, client id, proxy URL)
+- `config.json` – deployment settings (auth mode, domain, client id, proxy URL, language)
+- `src/services/i18n.ts` – UI strings and language selection
 - `src/services/bynder.ts` – Bynder API client, 1920×1080 cap
 - `src/services/oauth.ts` – OAuth 2.0 PKCE sign-in via Office dialog
 - `src/services/insertImage.ts` – URL → Blob → Base64 → `setSelectedDataAsync` (Image)
