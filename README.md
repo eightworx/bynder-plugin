@@ -1,0 +1,45 @@
+# Bynder Assets – Word add-in
+
+Task pane add-in (React + TypeScript + Office.js) that lists images from a Bynder collection and inserts the one you click into the active Word document.
+
+## 1. Install in Bynder (get token and collection ID)
+
+The add-in talks to the Bynder REST API (`/api/v4/media/`) with a **Permanent Token**. Nothing is installed inside Bynder itself.
+
+1. Log in to your Bynder portal as a user that can see the collection.
+2. Go to **Profile → Settings → Advanced settings → Portal settings** (menu names vary by portal version) and **generate a Permanent Token**. Copy it right away – it is shown once. The token has the same rights as your user. Treat it like a password.
+3. Find the **collection ID**: open the collection in Bynder and copy the ID from the URL, or call `GET https://<your-domain>/api/v4/collections/` with the token.
+4. Note your portal domain, e.g. `company.bynder.com`.
+5. If requests are blocked by CORS in the task pane, ask your Bynder admin to allow the add-in origin (`https://localhost:3000` for dev, or your production URL).
+
+## 2. Install in Office (Word)
+
+### Prerequisites
+Node.js 18+, Word (desktop for Windows/Mac, or Word on the web), and a Microsoft 365 account.
+
+### Run locally (development)
+```bash
+npm install
+npm start          # builds, starts https://localhost:3000 and sideloads into Word desktop
+```
+The first run asks to install a trusted localhost certificate – accept it. Stop with `npm run stop`.
+
+### Sideload manually
+- **Word on the web:** Insert → Add-ins → Upload My Add-in → choose `manifest.xml`.
+- **Word on Mac:** copy `manifest.xml` to `~/Library/Containers/com.microsoft.Word/Data/Documents/wef/` and restart Word. Then Insert → My Add-ins → Developer Add-ins.
+- **Word on Windows:** share a folder containing `manifest.xml`, add it under File → Options → Trust Center → Trusted Add-in Catalogs, then Insert → My Add-ins → Shared Folder.
+
+### Deploy for your organisation
+1. Set `urlProd` in `webpack.config.js` to your HTTPS host, then `npm run build` and upload `dist/` to that host.
+2. Microsoft 365 admin center → **Settings → Integrated apps → Upload custom apps** → upload `manifest.xml`, and assign users.
+
+## Use
+1. Open the task pane (Home → **Bynder Assets**).
+2. Enter your Bynder domain and Permanent Token (stored in the task pane's local storage), then Save.
+3. Enter the collection ID and click **Hent**.
+4. Place the cursor in the document and click an image to insert it. If the document is locked or read-only, an error message is shown.
+
+## Project layout
+- `src/services/bynder.ts` – Bynder API client
+- `src/services/insertImage.ts` – URL → Blob → Base64 → `setSelectedDataAsync` (Image)
+- `src/taskpane/components/App.tsx` – UI
