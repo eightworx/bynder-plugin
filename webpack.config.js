@@ -29,6 +29,8 @@ module.exports = async (env, options) => {
         dependOn: "react",
       },
       commands: "./src/commands/commands.ts",
+      login: "./src/auth/login.ts",
+      callback: "./src/auth/callback.ts",
     },
     output: {
       clean: true,
@@ -76,6 +78,7 @@ module.exports = async (env, options) => {
             from: "assets/*",
             to: "assets/[name][ext][query]",
           },
+          { from: "config.json", to: "config.json" },
           {
             from: "manifest*.xml",
             to: "[name]" + "[ext]",
@@ -88,6 +91,16 @@ module.exports = async (env, options) => {
             },
           },
         ],
+      }),
+      new HtmlWebpackPlugin({
+        filename: "login.html",
+        template: "./src/auth/login.html",
+        chunks: ["login"],
+      }),
+      new HtmlWebpackPlugin({
+        filename: "callback.html",
+        template: "./src/auth/callback.html",
+        chunks: ["callback"],
       }),
       new HtmlWebpackPlugin({
         filename: "commands.html",

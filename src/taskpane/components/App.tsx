@@ -12,12 +12,16 @@ import {
 } from "@fluentui/react-components";
 import {
   BynderAsset,
-  BynderConfig,
-  clearConfig,
+  BynderConnection,
+  TokenCredentials,
+  clearToken,
   fetchCollectionAssets,
-  loadConfig,
-  saveConfig,
+  loadToken,
+  saveToken,
+  tokenConnection,
 } from "../../services/bynder";
+import { AppConfig, cleanDomain } from "../../services/config";
+import { getAccessToken, isSignedIn, signIn, signOut } from "../../services/oauth";
 import { insertImageFromUrl } from "../../services/insertImage";
 
 const useStyles = makeStyles({
@@ -38,11 +42,13 @@ const useStyles = makeStyles({
   img: { width: "100%", height: "100%", objectFit: "cover", display: "block" },
 });
 
-const App: React.FC<{ title: string }> = ({ title }) => {
+const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConfig }) => {
   const styles = useStyles();
-  const [config, setConfig] = React.useState<BynderConfig | null>(loadConfig());
-  const [domain, setDomain] = React.useState(config?.domain ?? "");
-  const [token, setToken] = React.useState(config?.token ?? "");
+  const mode = appConfig.authMode;
+  const [creds, setCreds] = React.useState<TokenCredentials | null>(loadToken());
+  const [signedIn, setSignedIn] = React.useState(isSignedIn());
+  const [domain, setDomain] = React.useState(creds?.domain ?? appConfig.bynderDomain);
+  const [token, setToken] = React.useState(creds?.token ?? "");
   const [collectionId, setCollectionId] = React.useState(localStorage.getItem("bynder-collection") ?? "");
   const [assets, setAssets] = React.useState<BynderAsset[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -50,18 +56,30 @@ const App: React.FC<{ title: string }> = ({ title }) => {
   const [error, setError] = React.useState<string | null>(null);
   const [info, setInfo] = React.useState<string | null>(null);
 
+  const connection = (): BynderConnection | null => {
+    if (mode === "proxy") return { baseUrl: appConfig.proxyUrl, getAuthHeader: async () => undefined };
+    if (mode === "oauth") {
+      return signedIn
+        ? { baseUrl: `https://${cleanDomain(appConfig.bynderDomain)}`, getAuthHeader: async () => `Bearer ${await getAccessToken(appConfig)}` }
+        : null;
+    }
+    return creds ? tokenConnection(creds) : null;
+  };
+
   const load = async () => {
-    if (!config) return;
+    const conn = connection();
+    if (!conn) return;
     setError(null);
     setInfo(null);
     setLoading(true);
     try {
       localStorage.setItem("bynder-collection", collectionId);
-      const result = await fetchCollectionAssets(config, collectionId);
+      const result = await fetchCollectionAssets(conn, collectionId);
       setAssets(result);
       if (result.length === 0) setInfo("Ingen bilder funnet i denne samlingen.");
     } catch (e) {
       setError((e as Error).message);
+      if (mode === "oauth") setSignedIn(isSignedIn());
     } finally {
       setLoading(false);
     }
@@ -81,7 +99,45 @@ const App: React.FC<{ title: string }> = ({ title }) => {
     }
   };
 
-  if (!config) {
+  if (mode === "proxy" && !appConfig.proxyUrl) {
+    return (
+      <div className={styles.root}>
+        <Title3>{title}</Title3>
+        <MessageBar intent="error">
+          <MessageBarBody>Konfigurasjonsfeil: proxyUrl mangler i config.json.</MessageBarBody>
+        </MessageBar>
+      </div>
+    );
+  }
+
+  if (mode === "oauth" && !signedIn) {
+    return (
+      <div className={styles.root}>
+        <Title3>{title}</Title3>
+        {error && (
+          <MessageBar intent="error">
+            <MessageBarBody>{error}</MessageBarBody>
+          </MessageBar>
+        )}
+        <Button
+          appearance="primary"
+          onClick={async () => {
+            setError(null);
+            try {
+              await signIn(appConfig);
+              setSignedIn(true);
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+        >
+          Logg inn med Bynder
+        </Button>
+      </div>
+    );
+  }
+
+  if (mode === "token" && !creds) {
     return (
       <div className={styles.root}>
         <Title3>{title}</Title3>
@@ -96,8 +152,8 @@ const App: React.FC<{ title: string }> = ({ title }) => {
           disabled={!domain.trim() || !token.trim()}
           onClick={() => {
             const c = { domain: domain.trim(), token: token.trim() };
-            saveConfig(c);
-            setConfig(c);
+            saveToken(c);
+            setCreds(c);
           }}
         >
           Lagre
@@ -141,16 +197,23 @@ const App: React.FC<{ title: string }> = ({ title }) => {
           </button>
         ))}
       </div>
-      <Button
-        appearance="subtle"
-        onClick={() => {
-          clearConfig();
-          setConfig(null);
-          setAssets([]);
-        }}
-      >
-        Bytt token / domene
-      </Button>
+      {mode !== "proxy" && (
+        <Button
+          appearance="subtle"
+          onClick={() => {
+            if (mode === "oauth") {
+              signOut();
+              setSignedIn(false);
+            } else {
+              clearToken();
+              setCreds(null);
+            }
+            setAssets([]);
+          }}
+        >
+          {mode === "oauth" ? "Logg ut" : "Bytt token / domene"}
+        </Button>
+      )}
     </div>
   );
 };
