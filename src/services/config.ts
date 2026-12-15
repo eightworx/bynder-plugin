@@ -1,3 +1,4 @@
+/* global fetch */
 /* Deployment configuration, read from config.json hosted next to the add-in (no rebuild needed to change it). */
 
 export type AuthMode = "token" | "oauth" | "proxy";
@@ -13,7 +14,12 @@ export interface AppConfig {
   proxyUrl: string;
 }
 
-const DEFAULTS: AppConfig = { authMode: "token", bynderDomain: "", oauthClientId: "", proxyUrl: "" };
+const DEFAULTS: AppConfig = {
+  authMode: "token",
+  bynderDomain: "",
+  oauthClientId: "",
+  proxyUrl: "",
+};
 
 export async function loadAppConfig(): Promise<AppConfig> {
   try {
@@ -26,5 +32,8 @@ export async function loadAppConfig(): Promise<AppConfig> {
 }
 
 export function cleanDomain(domain: string): string {
-  return domain.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  return domain
+    .trim()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/+$/, "");
 }

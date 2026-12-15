@@ -1,6 +1,5 @@
+/* global Office, localStorage, fetch, crypto, btoa, TextEncoder, URL, URLSearchParams, window */
 /* Bynder OAuth 2.0 authorization-code flow with PKCE, run in an Office dialog. */
-
-/* global Office */
 
 import { AppConfig, cleanDomain } from "./config";
 
@@ -74,7 +73,9 @@ function openDialog(url: string): Promise<string> {
         dialog.close();
         resolve(arg.message);
       });
-      dialog.addEventHandler(Office.EventType.DialogEventReceived, () => reject(new Error("Innloggingen ble avbrutt.")));
+      dialog.addEventHandler(Office.EventType.DialogEventReceived, () =>
+        reject(new Error("Innloggingen ble avbrutt."))
+      );
     });
   });
 }
@@ -89,11 +90,15 @@ export function signOut(): void {
 
 export async function signIn(cfg: AppConfig): Promise<void> {
   if (!cfg.bynderDomain || !cfg.oauthClientId) {
-    throw new Error("OAuth er ikke konfigurert (bynderDomain og oauthClientId mangler i config.json).");
+    throw new Error(
+      "OAuth er ikke konfigurert (bynderDomain og oauthClientId mangler i config.json)."
+    );
   }
   const verifier = randomString(48);
   const state = randomString(16);
-  const challenge = base64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const challenge = base64url(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))
+  );
   const authUrl = new URL(endpoint(cfg, "auth"));
   authUrl.search = new URLSearchParams({
     client_id: cfg.oauthClientId,
@@ -136,7 +141,10 @@ export async function getAccessToken(cfg: AppConfig): Promise<string> {
     throw new Error("Innloggingen er utløpt. Logg inn på nytt.");
   }
   try {
-    return store(await tokenRequest(cfg, { grant_type: "refresh_token", refresh_token: t.refresh_token }), t).access_token;
+    return store(
+      await tokenRequest(cfg, { grant_type: "refresh_token", refresh_token: t.refresh_token }),
+      t
+    ).access_token;
   } catch {
     signOut();
     throw new Error("Innloggingen er utløpt. Logg inn på nytt.");

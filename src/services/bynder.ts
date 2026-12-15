@@ -1,3 +1,4 @@
+/* global localStorage, fetch, URLSearchParams */
 /* Bynder REST API client. */
 
 import { cleanDomain } from "./config";
@@ -42,7 +43,10 @@ export function clearToken(): void {
 }
 
 export function tokenConnection(c: TokenCredentials): BynderConnection {
-  return { baseUrl: `https://${cleanDomain(c.domain)}`, getAuthHeader: async () => `Bearer ${c.token}` };
+  return {
+    baseUrl: `https://${cleanDomain(c.domain)}`,
+    getAuthHeader: async () => `Bearer ${c.token}`,
+  };
 }
 
 /* ---- Assets ---- */
@@ -66,7 +70,7 @@ export async function fetchCollectionAssets(
   collectionId: string,
   page = 1,
   limit = 24
-): Promise<BynderAsset[]> {
+): Promise<{ assets: BynderAsset[]; hasMore: boolean }> {
   const params = new URLSearchParams({
     collectionId: collectionId.trim(),
     type: "image",
@@ -84,13 +88,17 @@ export async function fetchCollectionAssets(
     throw new Error(`Bynder svarte med ${res.status} ${res.statusText}`);
   }
   const items: any[] = await res.json();
-  return items.map((m) => {
-    const t = m.thumbnails ?? {};
-    return {
-      id: m.id,
-      name: m.name ?? m.id,
-      thumbnailUrl: t.thul ?? t.mini ?? t.webimage,
-      imageUrl: resizedUrl(m, t.webimage ?? t.thul ?? t.mini),
-    };
-  });
+  const assets = items
+    .map((m) => {
+      const t = m.thumbnails ?? {};
+      const fallback = t.webimage ?? t.thul ?? t.mini;
+      return {
+        id: m.id,
+        name: m.name ?? m.id,
+        thumbnailUrl: t.thul ?? t.mini ?? t.webimage,
+        imageUrl: fallback || m.transformBaseUrl ? resizedUrl(m, fallback) : undefined,
+      };
+    })
+    .filter((a): a is BynderAsset => Boolean(a.thumbnailUrl && a.imageUrl)); // skip assets with no usable derivative
+  return { assets, hasMore: items.length === limit };
 }

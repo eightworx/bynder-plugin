@@ -1,6 +1,5 @@
+/* global Office, fetch, FileReader, Blob, Response */
 /* Bridge: external image URL -> Blob -> Base64 -> Office document. */
-
-/* global Office */
 
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

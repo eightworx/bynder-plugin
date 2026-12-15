@@ -1,3 +1,4 @@
+/* global localStorage */
 import * as React from "react";
 import {
   Button,
@@ -23,6 +24,8 @@ import {
 import { AppConfig, cleanDomain } from "../../services/config";
 import { getAccessToken, isSignedIn, signIn, signOut } from "../../services/oauth";
 import { insertImageFromUrl } from "../../services/insertImage";
+
+const PAGE_SIZE = 24;
 
 const useStyles = makeStyles({
   root: { padding: tokens.spacingHorizontalM, display: "flex", flexDirection: "column", gap: tokens.spacingVerticalM },
@@ -52,6 +55,8 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
   const [collectionId, setCollectionId] = React.useState(localStorage.getItem("bynder-collection") ?? "");
   const [assets, setAssets] = React.useState<BynderAsset[]>([]);
   const [loading, setLoading] = React.useState(false);
+  const [page, setPage] = React.useState(1);
+  const [hasMore, setHasMore] = React.useState(false);
   const [insertingId, setInsertingId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [info, setInfo] = React.useState<string | null>(null);
@@ -66,7 +71,7 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
     return creds ? tokenConnection(creds) : null;
   };
 
-  const load = async () => {
+  const load = async (nextPage = 1) => {
     const conn = connection();
     if (!conn) return;
     setError(null);
@@ -74,9 +79,11 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
     setLoading(true);
     try {
       localStorage.setItem("bynder-collection", collectionId);
-      const result = await fetchCollectionAssets(conn, collectionId);
-      setAssets(result);
-      if (result.length === 0) setInfo("Ingen bilder funnet i denne samlingen.");
+      const result = await fetchCollectionAssets(conn, collectionId, nextPage, PAGE_SIZE);
+      setAssets((prev) => (nextPage === 1 ? result.assets : [...prev, ...result.assets]));
+      setPage(nextPage);
+      setHasMore(result.hasMore);
+      if (nextPage === 1 && result.assets.length === 0) setInfo("Ingen bilder funnet i denne samlingen.");
     } catch (e) {
       setError((e as Error).message);
       if (mode === "oauth") setSignedIn(isSignedIn());
@@ -169,7 +176,7 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
         <Field label="Collection-ID" style={{ flex: 1 }}>
           <Input value={collectionId} onChange={(_, d) => setCollectionId(d.value)} />
         </Field>
-        <Button appearance="primary" disabled={!collectionId.trim() || loading} onClick={load}>
+        <Button appearance="primary" disabled={!collectionId.trim() || loading} onClick={() => load(1)}>
           Hent
         </Button>
       </div>
@@ -197,6 +204,9 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
           </button>
         ))}
       </div>
+      {hasMore && !loading && (
+        <Button onClick={() => load(page + 1)}>Last flere</Button>
+      )}
       {mode !== "proxy" && (
         <Button
           appearance="subtle"
@@ -209,6 +219,7 @@ const App: React.FC<{ title: string; appConfig: AppConfig }> = ({ title, appConf
               setCreds(null);
             }
             setAssets([]);
+            setHasMore(false);
           }}
         >
           {mode === "oauth" ? "Logg ut" : "Bytt token / domene"}
