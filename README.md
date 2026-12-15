@@ -31,8 +31,20 @@ The first run asks to install a trusted localhost certificate – accept it. Sto
 - **Windows (Word and PowerPoint):** share a folder containing `manifest.xml`, add it under File → Options → Trust Center → Trusted Add-in Catalogs, then Insert → My Add-ins → Shared Folder.
 
 ### Deploy for your organisation
-1. Set `urlProd` in `webpack.config.js` to your HTTPS host, then `npm run build` and upload `dist/` to that host.
+1. Build with your hosting URL: `ADDIN_URL=https://addin.example.com npm run build` (the build fails without it). This rewrites all `localhost` URLs in `manifest.xml`. Upload `dist/` to that host and use `dist/manifest.xml` for step 2.
 2. Microsoft 365 admin center → **Settings → Integrated apps → Upload custom apps** → upload `manifest.xml`, and assign users.
+
+## Enterprise rollout (all users)
+
+Current state is a working prototype. To make it work for every user in the organisation:
+
+1. **Hosting.** Serve `dist/` from a permanent HTTPS address (e.g. Azure Static Web Apps or an internal web server). Build with `ADDIN_URL` as above. Review `SupportUrl`, `AppDomains` and the description in `manifest.xml` (the Id is already unique).
+2. **Authentication (open decision, not yet built).** Today each user pastes their own Permanent Token, which is kept in browser storage and carries that user's full rights. Not suitable for broad rollout. Pick one:
+   - **OAuth 2.0 per user:** register an OAuth app in Bynder; users sign in with their own account via an Office dialog, so Bynder permissions apply as normal.
+   - **Shared service token behind a small backend** (e.g. Azure Function): the token never reaches the client, and everyone sees the same assets.
+3. **CORS.** The Bynder API and image CDN may block calls from the task pane. A backend proxy solves this; otherwise ask Bynder to allow the add-in origin. Test against your portal.
+4. **Deployment.** Microsoft 365 admin center → Settings → Integrated apps → Upload custom apps → `dist/manifest.xml`, assign users or everyone. Works in Word and PowerPoint on Windows, Mac and web. Not supported: mobile/iPad and Office versions without Microsoft 365.
+5. **Image size.** Enable Dynamic Asset Transformation in Bynder, otherwise only the `webimage` derivative is used.
 
 ## Use
 1. Open the task pane (Home → **Bynder Assets**) in Word or PowerPoint.

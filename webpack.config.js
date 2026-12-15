@@ -6,7 +6,8 @@ const HtmlWebpackPlugin = require("html-webpack-plugin");
 const webpack = require("webpack");
 
 const urlDev = "https://localhost:3000/";
-const urlProd = "https://www.contoso.com/"; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+// Production host is set at build time: ADDIN_URL=https://addin.example.com npm run build
+const urlProd = (process.env.ADDIN_URL || "").replace(/\/*$/, "/");
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -15,6 +16,9 @@ async function getHttpsOptions() {
 
 module.exports = async (env, options) => {
   const dev = options.mode === "development";
+  if (!dev && !process.env.ADDIN_URL) {
+    throw new Error("Set ADDIN_URL (https URL where dist/ is hosted) before a production build.");
+  }
   const config = {
     devtool: "source-map",
     entry: {
