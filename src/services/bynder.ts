@@ -14,6 +14,19 @@ export interface BynderAsset {
 
 const STORAGE_KEY = "bynder-config";
 
+/** Max size of inserted images. Applied via Bynder Dynamic Asset Transformation (fit = keep aspect ratio). */
+export const MAX_WIDTH = 1920;
+export const MAX_HEIGHT = 1080;
+
+function resizedUrl(m: any, fallback: string): string {
+  // transformBaseUrl is returned by Bynder when Dynamic Asset Transformation is enabled on the portal.
+  if (m.transformBaseUrl) {
+    const sep = m.transformBaseUrl.includes("?") ? "&" : "?";
+    return `${m.transformBaseUrl}${sep}io=transform:fit,width:${MAX_WIDTH},height:${MAX_HEIGHT}`;
+  }
+  return fallback; // webimage derivative (never the original)
+}
+
 export function loadConfig(): BynderConfig | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -65,7 +78,7 @@ export async function fetchCollectionAssets(
       id: m.id,
       name: m.name ?? m.id,
       thumbnailUrl: t.thul ?? t.mini ?? t.webimage,
-      imageUrl: t.webimage ?? t.thul ?? t.mini,
+      imageUrl: resizedUrl(m, t.webimage ?? t.thul ?? t.mini),
     };
   });
 }
