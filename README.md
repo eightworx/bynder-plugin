@@ -65,7 +65,7 @@ Nothing is installed inside Bynder itself. Set `authMode` in `config.json` (host
 ```
 Provide a backend (e.g. an Azure Function) that forwards `GET <proxyUrl>/api/v4/media/…` to `https://<portal>/api/v4/media/…` with its own credentials, and returns CORS headers for the add-in origin. The add-in sends no Authorization header in this mode.
 
-### Both modes need
+### All modes need
 - **Collection ID:** open the collection in Bynder and copy the ID from the URL, or call `GET /api/v4/collections/`.
 - **CORS:** the Bynder API and image CDN must allow the add-in origin (`https://localhost:3000` for dev, your `ADDIN_URL` host in production). Otherwise use `proxy`.
 - **Image size:** enable Dynamic Asset Transformation in Bynder to get true 1920×1080 downscaling. Without it, the portal's `webimage` derivative is used. Originals are never downloaded.
