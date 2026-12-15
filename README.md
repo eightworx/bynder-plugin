@@ -12,7 +12,7 @@ The add-in talks to the Bynder REST API (`/api/v4/media/`) with a **Permanent To
 4. Note your portal domain, e.g. `company.bynder.com`.
 5. If requests are blocked by CORS in the task pane, ask your Bynder admin to allow the add-in origin (`https://localhost:3000` for dev, or your production URL).
 
-## 2. Install in Office (Word)
+## 2. Install in Office (Word and PowerPoint)
 
 ### Prerequisites
 Node.js 18+, Word or PowerPoint (desktop or web), and a Microsoft 365 account.
@@ -27,8 +27,8 @@ The first run asks to install a trusted localhost certificate – accept it. Sto
 
 ### Sideload manually
 - **Word/PowerPoint on the web:** Insert → Add-ins → Upload My Add-in → choose `manifest.xml`.
-- **Word on Mac:** copy `manifest.xml` to `~/Library/Containers/com.microsoft.Word/Data/Documents/wef/` and restart Word. Then Insert → My Add-ins → Developer Add-ins.
-- **Word on Windows:** share a folder containing `manifest.xml`, add it under File → Options → Trust Center → Trusted Add-in Catalogs, then Insert → My Add-ins → Shared Folder.
+- **Mac:** copy `manifest.xml` to `~/Library/Containers/com.microsoft.Word/Data/Documents/wef/` (Word) and/or `~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef/` (PowerPoint), create the folder if missing, and restart the app. Then Insert → My Add-ins → Developer Add-ins.
+- **Windows (Word and PowerPoint):** share a folder containing `manifest.xml`, add it under File → Options → Trust Center → Trusted Add-in Catalogs, then Insert → My Add-ins → Shared Folder.
 
 ### Deploy for your organisation
 1. Set `urlProd` in `webpack.config.js` to your HTTPS host, then `npm run build` and upload `dist/` to that host.
@@ -38,7 +38,10 @@ The first run asks to install a trusted localhost certificate – accept it. Sto
 1. Open the task pane (Home → **Bynder Assets**) in Word or PowerPoint.
 2. Enter your Bynder domain and Permanent Token (stored in the task pane's local storage), then Save.
 3. Enter the collection ID and click **Hent**.
-4. Place the cursor in the document (or select a slide) and click an image to insert it. If the document is locked or read-only, an error message is shown.
+4. Place the cursor in the Word document, or select a slide in PowerPoint and click an image to insert it. If the document is locked or read-only, an error message is shown.
+
+## Image size
+Inserted images are limited to 1920×1080 (aspect ratio kept) using Bynder Dynamic Asset Transformation when the portal has it enabled; otherwise the portal's `webimage` derivative is used. The originals are never downloaded. Change `MAX_WIDTH` / `MAX_HEIGHT` in `src/services/bynder.ts`.
 
 ## Project layout
 - `src/services/bynder.ts` – Bynder API client
